@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ghost Caller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --floor: #1C1F1E;
+    --floor-2: #151716;
+    --chalk: #F1EDE4;
+    --chalk-dim: #8b8a83;
+    --ball: #C4D600;
+    --ball-dim: #6f7a16;
+    --out-line: #8B3A3A;
+    --panel: #232726;
+    --panel-edge: #343937;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0;
+    background: var(--floor-2);
+    color: var(--chalk);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height:100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 18px 16px 40px;
+  }
+  .masthead{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .masthead h1{
+    font-family:'Oswald', 'Arial Narrow', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 19px;
+    margin:0;
+    color: var(--chalk);
+  }
+  .masthead .tag{
+    font-size: 11px;
+    color: var(--chalk-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ---- COURT ---- */
+  .court-shell{
+    position:relative;
+    background: var(--floor);
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow: inset 0 0 0 1px #000, 0 8px 24px -8px rgba(0,0,0,0.6);
+  }
+  svg.court{ display:block; width:100%; height:auto; }
+  .line{ fill:none; stroke: var(--chalk); stroke-width: 2; opacity:0.55; }
+  .outline{ fill:none; stroke: var(--chalk); stroke-width: 3; opacity:0.75; }
+  .outline-line{ fill:none; stroke: var(--out-line); stroke-width: 2.5; opacity: 0.8;}
+  .zone{
+    fill: rgba(241,237,228,0.035);
+    stroke: rgba(241,237,228,0.18);
+    stroke-width: 1.5;
+    transition: fill 0.15s ease, stroke 0.15s ease;
+  }
+  .zone.selected{
+    stroke: var(--ball-dim);
+    fill: rgba(196,214,0,0.06);
+  }
+  .zone.active{
+    fill: rgba(196,214,0,0.55);
+    stroke: var(--ball);
+  }
+  .zone-label{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    fill: var(--chalk-dim);
+    pointer-events:none;
+    transition: fill 0.15s ease;
+  }
+  .zone.selected .zone-label{ fill: var(--chalk); }
+  .zone.active .zone-label{ fill: var(--floor); font-weight:600; }
+  .t-mark{ fill:none; stroke: var(--chalk); stroke-width: 2; opacity:0.55;}
+
+  /* ---- CALL DISPLAY ---- */
+  .call-display{
+    text-align:center;
+    margin: 16px 0 6px;
+    min-height: 78px;
+  }
+  .call-word{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 44px;
+    line-height:1;
+    color: var(--ball);
+    transition: opacity 0.1s ease;
+  }
+  .call-word.idle{ color: var(--chalk-dim); font-size: 22px; letter-spacing:0.08em; }
+  .call-sub{
+    font-size: 12px;
+    color: var(--chalk-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-top: 4px;
+  }
+
+  /* ---- PROGRESS ---- */
+  .progress-row{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin: 4px 0 18px;
+    font-size: 12px;
+    color: var(--chalk-dim);
+    letter-spacing: 0.06em;
+    text-transform:uppercase;
+  }
+  .progress-track{
+    flex:1;
+    height: 4px;
+    background: var(--panel-edge);
+    border-radius: 2px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background: var(--ball);
+    width:0%;
+    transition: width 0.2s linear;
+  }
+
+  /* ---- TRANSPORT ---- */
+  .transport{
+    display:flex;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  button{
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    border:none;
+  }
+  .btn-main{
+    flex:1;
+    background: var(--ball);
+    color: var(--floor);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 16px 0;
+    border-radius: 8px;
+    transition: transform 0.06s ease, background 0.15s ease;
+  }
+  .btn-main:active{ transform: scale(0.98); }
+  .btn-main.running{
+    background: var(--out-line);
+    color: var(--chalk);
+  }
+  .btn-reset{
+    background: var(--panel);
+    color: var(--chalk-dim);
+    border: 1px solid var(--panel-edge);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 16px 18px;
+    border-radius: 8px;
+  }
+  .btn-reset:active{ transform: scale(0.97); }
+
+  /* ---- PANELS ---- */
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .panel-title{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--chalk-dim);
+    margin: 0 0 12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .panel-title .count{ color: var(--ball); }
+
+  .corner-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .corner-grid .full-row{ grid-column: 1 / -1; }
+  .toggle{
+    background: var(--floor);
+    border: 1px solid var(--panel-edge);
+    color: var(--chalk-dim);
+    border-radius: 6px;
+    padding: 11px 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    transition: all 0.12s ease;
+    text-align:center;
+  }
+  .toggle.on{
+    background: rgba(196,214,0,0.12);
+    border-color: var(--ball-dim);
+    color: var(--ball);
+  }
+  .toggle:active{ transform: scale(0.97); }
+
+  .quick-row{
+    display:flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .quick-btn{
+    flex:1;
+    background: transparent;
+    border: 1px solid var(--panel-edge);
+    color: var(--chalk-dim);
+    border-radius: 6px;
+    padding: 8px 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .quick-btn:active{ transform: scale(0.97); }
+
+  .interval-row{
+    display:flex;
+    align-items:center;
+    gap: 14px;
+  }
+  .interval-value{
+    font-family:'Oswald','Arial Narrow',sans-serif;
+    font-size: 30px;
+    font-weight:700;
+    color: var(--chalk);
+    min-width: 78px;
+    text-align:center;
+  }
+  .interval-value span{ font-size: 14px; color: var(--chalk-dim); font-weight:400; margin-left:3px;}
+  input[type="range"]{
+    flex:1;
+    -webkit-appearance:none;
+    height: 4px;
+    background: var(--panel-edge);
+    border-radius: 2px;
+    outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width: 20px; height:20px;
+    border-radius:50%;
+    background: var(--ball);
+    cursor:pointer;
+    border: 3px solid var(--floor-2);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width: 20px; height:20px;
+    border-radius:50%;
+    background: var(--ball);
+    cursor:pointer;
+    border: 3px solid var(--floor-2);
+  }
+  .interval-hint{
+    font-size: 11px;
+    color: var(--chalk-dim);
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .ghost-row{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .voice-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top: 4px;
+  }
+  .voice-label{ font-size: 13px; color: var(--chalk); }
+  .voice-sub{ font-size: 11px; color: var(--chalk-dim); margin-top:2px;}
+  .switch{
+    width: 44px; height: 26px;
+    background: var(--floor);
+    border: 1px solid var(--panel-edge);
+    border-radius: 13px;
+    position:relative;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .switch .knob{
+    position:absolute;
+    top: 2px; left: 2px;
+    width: 20px; height: 20px;
+    border-radius:50%;
+    background: var(--chalk-dim);
+    transition: all 0.15s ease;
+  }
+  .switch.on{ background: rgba(196,214,0,0.15); border-color: var(--ball-dim); }
+  .switch.on .knob{ left: 22px; background: var(--ball); }
+
+  .warning{
+    font-size: 11.5px;
+    color: var(--out-line);
+    text-align:center;
+    margin-top: -4px;
+    margin-bottom: 12px;
+    min-height: 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <h1>Ghost Caller</h1>
+    <div class="tag">Solo Movement Drill</div>
+  </div>
+
+  <div class="court-shell">
+    <svg class="court" viewBox="0 0 300 420">
+      <!-- outer court outline -->
+      <rect class="outline" x="6" y="6" width="288" height="408" rx="2"/>
+      <!-- short line -->
+      <line class="outline-line" x1="6" y1="222" x2="294" y2="222"/>
+      <!-- half court line (front) -->
+      <line class="line" x1="150" y1="6" x2="150" y2="222"/>
+      <!-- service boxes -->
+      <rect class="line" x="6" y="222" width="78" height="78"/>
+      <rect class="line" x="216" y="222" width="78" height="78"/>
+      <!-- T -->
+      <line class="t-mark" x1="150" y1="222" x2="150" y2="300"/>
+
+      <!-- ZONES: front-left, front-right, back-left, back-right -->
+      <g class="zone-group" data-zone="frontLeft">
+        <rect class="zone" x="10" y="10" width="136" height="208" rx="3"/>
+        <text class="zone-label" x="78" y="118" text-anchor="middle"><tspan x="78" dy="0">Front</tspan><tspan x="78" dy="14">Left</tspan></text>
+      </g>
+      <g class="zone-group" data-zone="frontRight">
+        <rect class="zone" x="154" y="10" width="136" height="208" rx="3"/>
+        <text class="zone-label" x="222" y="118" text-anchor="middle">Front Right</text>
+      </g>
+      <g class="zone-group" data-zone="backLeft">
+        <rect class="zone" x="10" y="226" width="136" height="184" rx="3"/>
+        <text class="zone-label" x="78" y="322" text-anchor="middle">Back Left</text>
+      </g>
+      <g class="zone-group" data-zone="backRight">
+        <rect class="zone" x="154" y="226" width="136" height="184" rx="3"/>
+        <text class="zone-label" x="222" y="322" text-anchor="middle">Back Right</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="call-display">
+    <div class="call-word idle" id="callWord">READY</div>
+    <div class="call-sub" id="callSub">Set your corners and tap start</div>
+  </div>
+
+  <div class="progress-row">
+    <span id="ghostCount">0 / 50</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span id="timeRemaining">&mdash;</span>
+  </div>
+
+  <div class="transport">
+    <button class="btn-main" id="startBtn">Start Drill</button>
+    <button class="btn-reset" id="resetBtn">Reset</button>
+  </div>
+
+  <div class="warning" id="warningMsg"></div>
+
+  <div class="panel">
+    <div class="panel-title">Corners &amp; Sides <span class="count" id="zoneCountLabel">4 selected</span></div>
+    <div class="corner-grid">
+      <button class="toggle on" data-zone="frontLeft">Front Left</button>
+      <button class="toggle on" data-zone="frontRight">Front Right</button>
+      <button class="toggle on" data-zone="backLeft">Back Left</button>
+      <button class="toggle on" data-zone="backRight">Back Right</button>
+    </div>
+    <div class="quick-row">
+      <button class="quick-btn" id="qAll">All 4</button>
+      <button class="quick-btn" id="qFront">Front Only</button>
+      <button class="quick-btn" id="qBack">Back Only</button>
+      <button class="quick-btn" id="qCross">Crosscourt</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Interval Between Calls</div>
+    <div class="interval-row">
+      <div class="interval-value"><span id="intervalVal">3.0</span><span>sec</span></div>
+      <input type="range" id="intervalSlider" min="1" max="8" step="0.5" value="3">
+    </div>
+    <div class="interval-hint">1s = brutal &middot; 3&ndash;4s = match pace &middot; 6&ndash;8s = learning the pattern</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Number of Ghosts</div>
+    <div class="ghost-row">
+      <button class="toggle on" data-count="50">50</button>
+      <button class="toggle" data-count="100">100</button>
+      <button class="toggle" data-count="unlimited">&infin;</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="voice-row">
+      <div>
+        <div class="voice-label">Voice calls</div>
+        <div class="voice-sub">Speaks each corner out loud</div>
+      </div>
+      <div class="switch on" id="voiceSwitch"><div class="knob"></div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const state = {
+    zones: { frontLeft: true, frontRight: true, backLeft: true, backRight: true },
+    interval: 3.0,
+    totalGhosts: 50,
+    voiceOn: true,
+    running: false,
+    count: 0,
+    timerId: null,
+    nextCallAt: 0,
+    selectedVoice: null
+  };
+
+  const ZONE_LABELS = {
+    frontLeft: "Front Left",
+    frontRight: "Front Right",
+    backLeft: "Back Left",
+    backRight: "Back Right"
+  };
+
+  const callWord = document.getElementById('callWord');
+  const callSub = document.getElementById('callSub');
+  const ghostCount = document.getElementById('ghostCount');
+  const progressFill = document.getElementById('progressFill');
+  const timeRemaining = document.getElementById('timeRemaining');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const warningMsg = document.getElementById('warningMsg');
+  const zoneCountLabel = document.getElementById('zoneCountLabel');
+  const intervalSlider = document.getElementById('intervalSlider');
+  const intervalVal = document.getElementById('intervalVal');
+  const voiceSwitch = document.getElementById('voiceSwitch');
+
+  const zoneToggles = document.querySelectorAll('.toggle[data-zone]');
+  const countToggles = document.querySelectorAll('.toggle[data-count]');
+  const zoneSvgGroups = document.querySelectorAll('.zone-group');
+
+  // ---- Voice setup ----
+  function pickVoice(){
+    if(!('speechSynthesis' in window)) return null;
+    const voices = speechSynthesis.getVoices();
+    if(!voices.length) return null;
+    let v = voices.find(v => /en-/i.test(v.lang) && /female|en-US/i.test(v.name));
+    if(!v) v = voices.find(v => /en/i.test(v.lang));
+    return v || voices[0];
+  }
+  if('speechSynthesis' in window){
+    speechSynthesis.onvoiceschanged = () => { state.selectedVoice = pickVoice(); };
+    state.selectedVoice = pickVoice();
+  }
+
+  function speak(text){
+    if(!state.voiceOn || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    u.pitch = 1.0;
+    if(state.selectedVoice) u.voice = state.selectedVoice;
+    speechSynthesis.speak(u);
+  }
+
+  // ---- UI sync ----
+  function syncZoneUI(){
+    let n = 0;
+    zoneToggles.forEach(btn => {
+      const z = btn.dataset.zone;
+      const on = state.zones[z];
+      btn.classList.toggle('on', on);
+      if(on) n++;
+    });
+    zoneSvgGroups.forEach(g => {
+      const z = g.dataset.zone;
+      g.classList.toggle('selected', state.zones[z]);
+    });
+    zoneCountLabel.textContent = n + ' selected';
+    return n;
+  }
+
+  function activeZoneKeys(){
+    return Object.keys(state.zones).filter(k => state.zones[k]);
+  }
+
+  function updateGhostLabel(){
+    const totalLabel = state.totalGhosts === 'unlimited' ? '&infin;' : state.totalGhosts;
+    ghostCount.innerHTML = state.count + ' / ' + totalLabel;
+    if(state.totalGhosts !== 'unlimited'){
+      const pct = Math.min(100, (state.count / state.totalGhosts) * 100);
+      progressFill.style.width = pct + '%';
+    } else {
+      progressFill.style.width = '100%';
+    }
+  }
+
+  zoneToggles.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const z = btn.dataset.zone;
+      const activeCount = Object.values(state.zones).filter(Boolean).length;
+      if(state.zones[z] && activeCount === 1){
+        warningMsg.textContent = 'Keep at least one corner selected';
+        setTimeout(()=> warningMsg.textContent = '', 1800);
+        return;
+      }
+      state.zones[z] = !state.zones[z];
+      syncZoneUI();
+    });
+  });
+
+  document.getElementById('qAll').addEventListener('click', () => {
+    Object.keys(state.zones).forEach(k => state.zones[k] = true);
+    syncZoneUI();
+  });
+  document.getElementById('qFront').addEventListener('click', () => {
+    state.zones = { frontLeft:true, frontRight:true, backLeft:false, backRight:false };
+    syncZoneUI();
+  });
+  document.getElementById('qBack').addEventListener('click', () => {
+    state.zones = { frontLeft:false, frontRight:false, backLeft:true, backRight:true };
+    syncZoneUI();
+  });
+  document.getElementById('qCross').addEventListener('click', () => {
+    state.zones = { frontLeft:true, frontRight:true, backLeft:true, backRight:true };
+    syncZoneUI();
+  });
+
+  countToggles.forEach(btn => {
+    btn.addEventListener('click', () => {
+      countToggles.forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const c = btn.dataset.count;
+      state.totalGhosts = (c === 'unlimited') ? 'unlimited' : parseInt(c, 10);
+      updateGhostLabel();
+    });
+  });
+
+  intervalSlider.addEventListener('input', () => {
+    state.interval = parseFloat(intervalSlider.value);
+    intervalVal.textContent = state.interval.toFixed(1);
+  });
+
+  voiceSwitch.addEventListener('click', () => {
+    state.voiceOn = !state.voiceOn;
+    voiceSwitch.classList.toggle('on', state.voiceOn);
+    if(state.voiceOn && 'speechSynthesis' in window){
+      // quick warm-up call to unlock audio on mobile
+      speak(' ');
+    }
+  });
+
+  // ---- Drill engine ----
+  let countdownInterval = null;
+
+  function clearActiveZoneVisual(){
+    zoneSvgGroups.forEach(g => g.classList.remove('active'));
+  }
+
+  function fireCall(){
+    const zones = activeZoneKeys();
+    if(zones.length === 0) return;
+    const pick = zones[Math.floor(Math.random() * zones.length)];
+
+    clearActiveZoneVisual();
+    const group = document.querySelector('.zone-group[data-zone="' + pick + '"]');
+    if(group) group.classList.add('active');
+
+    callWord.classList.remove('idle');
+    callWord.textContent = ZONE_LABELS[pick];
+    speak(ZONE_LABELS[pick]);
+
+    state.count++;
+    updateGhostLabel();
+    callSub.textContent = 'Go!';
+
+    if(state.totalGhosts !== 'unlimited' && state.count >= state.totalGhosts){
+      setTimeout(() => finishDrill(), Math.min(800, state.interval * 1000 * 0.6));
+    }
+  }
+
+  function startCountdownDisplay(){
+    if(countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+      if(!state.running) return;
+      const remaining = Math.max(0, (state.nextCallAt - Date.now()) / 1000);
+      timeRemaining.textContent = remaining.toFixed(1) + 's';
+    }, 100);
+  }
+
+  function scheduleNext(){
+    state.nextCallAt = Date.now() + state.interval * 1000;
+    state.timerId = setTimeout(() => {
+      if(!state.running) return;
+      fireCall();
+      if(state.running) scheduleNext();
+    }, state.interval * 1000);
+  }
+
+  function startDrill(){
+    if(activeZoneKeys().length === 0){
+      warningMsg.textContent = 'Select at least one corner first';
+      return;
+    }
+    state.running = true;
+    state.count = 0;
+    updateGhostLabel();
+    startBtn.textContent = 'Stop';
+    startBtn.classList.add('running');
+    callSub.textContent = 'Get ready...';
+    callWord.classList.add('idle');
+    callWord.textContent = 'READY';
+    startCountdownDisplay();
+
+    // brief lead-in before first call
+    state.nextCallAt = Date.now() + 1500;
+    state.timerId = setTimeout(() => {
+      if(!state.running) return;
+      fireCall();
+      if(state.running) scheduleNext();
+    }, 1500);
+  }
+
+  function finishDrill(){
+    state.running = false;
+    clearTimeout(state.timerId);
+    clearInterval(countdownInterval);
+    clearActiveZoneVisual();
+    startBtn.textContent = 'Start Drill';
+    startBtn.classList.remove('running');
+    callWord.classList.add('idle');
+    callWord.textContent = 'DONE';
+    callSub.textContent = state.count + ' ghosts complete';
+    timeRemaining.textContent = '\u2014';
+  }
+
+  function stopDrill(){
+    state.running = false;
+    clearTimeout(state.timerId);
+    clearInterval(countdownInterval);
+    clearActiveZoneVisual();
+    startBtn.textContent = 'Start Drill';
+    startBtn.classList.remove('running');
+    callWord.classList.add('idle');
+    callWord.textContent = 'STOPPED';
+    callSub.textContent = state.count + ' ghosts done \u2014 tap start to resume';
+    timeRemaining.textContent = '\u2014';
+  }
+
+  startBtn.addEventListener('click', () => {
+    if(state.running){
+      stopDrill();
+    } else {
+      // unlock speech synthesis within the user gesture (required by mobile browsers)
+      if('speechSynthesis' in window && state.voiceOn){
+        const unlock = new SpeechSynthesisUtterance('');
+        speechSynthesis.speak(unlock);
+      }
+      startDrill();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    state.running = false;
+    clearTimeout(state.timerId);
+    clearInterval(countdownInterval);
+    state.count = 0;
+    clearActiveZoneVisual();
+    startBtn.textContent = 'Start Drill';
+    startBtn.classList.remove('running');
+    callWord.classList.add('idle');
+    callWord.textContent = 'READY';
+    callSub.textContent = 'Set your corners and tap start';
+    timeRemaining.textContent = '\u2014';
+    updateGhostLabel();
+  });
+
+  // init
+  syncZoneUI();
+  updateGhostLabel();
+})();
+</script>
+</body>
+</html>
